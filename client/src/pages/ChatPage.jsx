@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import Sidebar from '../components/Sidebar';
 import MessageThread from '../components/MessageThread';
+import CallOverlay from '../components/CallOverlay';
 
 function ChatPage() {
   const { user, logout } = useAuth();
@@ -48,6 +49,7 @@ function ChatPage() {
           </div>
         )}
       </div>
+      <CallOverlay />
     </div>
   );
 }

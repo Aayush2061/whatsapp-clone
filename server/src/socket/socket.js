@@ -43,6 +43,53 @@ const initSocket = (server) => {
       delete userSocketMap[userId];
       io.emit('getOnlineUsers', Object.keys(userSocketMap));
     });
+
+    // --- Audio call signaling ---
+    // The server never touches audio. It only relays setup messages between the two users.
+
+    socket.on('callUser', ({ to, offer, callerName }) => {
+  const receiverSocketId = userSocketMap[to];
+  if (!receiverSocketId) {
+    // Callee is offline
+    socket.emit('callUnavailable');
+    return;
+  }
+  io.to(receiverSocketId).emit('incomingCall', {
+    from: userId,
+    callerName,
+    offer,
+  });
+});
+
+socket.on('answerCall', ({ to, answer }) => {
+  const callerSocketId = userSocketMap[to];
+  if (callerSocketId) {
+    io.to(callerSocketId).emit('callAccepted', { answer });
+  }
+});
+
+socket.on('iceCandidate', ({ to, candidate }) => {
+  const targetSocketId = userSocketMap[to];
+  if (targetSocketId) {
+    io.to(targetSocketId).emit('iceCandidate', { from: userId, candidate });
+  }
+});
+
+socket.on('rejectCall', ({ to }) => {
+  const callerSocketId = userSocketMap[to];
+  if (callerSocketId) {
+    io.to(callerSocketId).emit('callRejected', { from: userId });
+  }
+});
+
+socket.on('endCall', ({ to }) => {
+  const targetSocketId = userSocketMap[to];
+  if (targetSocketId) {
+    io.to(targetSocketId).emit('callEnded', { from: userId });
+  }
+});
+
+    
   });
 };
 

@@ -84,10 +84,10 @@ exports.login = async(req,res) => {
 
 exports.logout = async (req, res) => {
   res.clearCookie('refreshToken', {
-  httpOnly: cookieOptions.httpOnly,
-  secure: cookieOptions.secure,
-  sameSite: cookieOptions.sameSite,
-});
+    httpOnly: cookieOptions.httpOnly,
+    secure: cookieOptions.secure,
+    sameSite: cookieOptions.sameSite,
+  });
   res.status(200).json({ message: 'Logged out successfully'
   });
 }
