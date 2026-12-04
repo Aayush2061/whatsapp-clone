@@ -1,6 +1,6 @@
 # WhatsApp Clone
 
-A full-stack, real-time chat application built with the MERN stack, inspired by WhatsApp Web. Supports live messaging, typing indicators, online presence, user search, and per-user chat deletion — all built from scratch without a boilerplate.
+A full-stack, real-time chat application built with the MERN stack, inspired by WhatsApp Web. Supports live messaging, typing indicators, online presence, user search, per-user chat deletion, and WebRTC audio calls — all built from scratch without a boilerplate.
 
 🔗 **Live Demo:** [whatsapp-clone-jade-alpha.vercel.app](https://whatsapp-clone-jade-alpha.vercel.app)
 
@@ -16,6 +16,7 @@ A full-stack, real-time chat application built with the MERN stack, inspired by 
 - **Real-time messaging** — instant message delivery via Socket.io, mapped per logged-in user, not broadcast globally
 - **Typing indicators** — live "user is typing..." events over sockets
 - **Online presence** — tracks and broadcasts which users are currently connected
+- **1:1 audio calls** — peer-to-peer voice calls over WebRTC, with incoming-call popup, accept/decline, mute, call timer, and busy/offline handling
 - **User search** — find and start conversations with any registered user by username
 - **Duplicate-safe conversations** — prevents creating multiple conversation threads between the same two users
 - **Per-user chat deletion** — deleting a chat hides it (and its message history up to that point) only for you; it reappears automatically, showing only new messages, if the other person messages you again
@@ -23,9 +24,9 @@ A full-stack, real-time chat application built with the MERN stack, inspired by 
 
 ## Tech Stack
 
-**Frontend:** React, Vite, React Router, Tailwind CSS, Axios, Socket.io-client
+**Frontend:** React, Vite, React Router, Tailwind CSS, Axios, Socket.io-client, WebRTC
 
-**Backend:** Node.js, Express, MongoDB (Mongoose), Socket.io, JWT, bcrypt
+**Backend:** Node.js, Express, MongoDB (Mongoose), Socket.io (also used for WebRTC signaling), JWT, bcrypt
 
 **Deployment:** Vercel (frontend), Render (backend), MongoDB Atlas (database)
 
@@ -36,7 +37,9 @@ A few technical decisions worth noting:
 - **Access + refresh token split** — access tokens expire in 15 minutes to limit the damage window if one is ever leaked; a refresh token in an httpOnly cookie (invisible to JavaScript, protecting against XSS) silently issues new access tokens in the background, keeping the user logged in for up to 7 days without repeated logins.
 - **Socket-to-user mapping** — each connected client's `userId` is mapped to its live `socket.id` in memory on the server, so messages can be pushed to a specific user's active connection rather than broadcast to everyone.
 - **Timestamp-based deletion** — rather than a simple boolean flag, chat deletion stores a per-user timestamp. When fetching message history, only messages sent after that timestamp are returned for that user — meaning a "deleted" chat that becomes active again doesn't leak old history back to the person who deleted it.
+- **WebRTC audio calls with Socket.io signaling** — audio streams directly between the two browsers (peer-to-peer), never through the server. The server only relays the small setup messages (offer, answer, and ICE candidates) between the two users' sockets, reusing the existing user-to-socket mapping. ICE candidates that arrive before the receiver has accepted are queued and applied once the remote description is set, which avoids an intermittent connection failure caused by message timing. Call state is mirrored into refs so socket handlers always read current values instead of stale closures.
 - **Production race condition** — a subtle bug surfaced only in production (not localhost): a component could fetch data before the auth token was ready, due to network latency during token refresh. Fixed using a `useRef` to always read the latest token value at request-time, independent of React's effect ordering.
+
 
 ## Running Locally
 
